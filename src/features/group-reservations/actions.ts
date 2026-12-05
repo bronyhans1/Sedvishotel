@@ -90,6 +90,7 @@ export async function addGroupReservationAction(
     await service.addReservation(ctx, session, groupId, values, { setAsMaster });
     revalidateGroupReservationPaths(groupId);
     revalidatePath("/dashboard/reservations");
+    revalidatePath("/dashboard/reservations/calendar");
     revalidateDashboardWidgets();
     return { success: true, id: groupId };
   } catch (err) {
@@ -125,6 +126,7 @@ export async function bulkGroupCheckInAction(
     revalidatePath("/dashboard/check-in");
     revalidatePath("/dashboard/stays");
     revalidatePath("/dashboard/reservations");
+    revalidatePath("/dashboard/reservations/calendar");
     revalidateDashboardWidgets();
     return { success: true };
   } catch (err) {
@@ -145,6 +147,7 @@ export async function bulkGroupCheckOutAction(
     revalidatePath("/dashboard/check-out");
     revalidatePath("/dashboard/stays");
     revalidatePath("/dashboard/reservations");
+    revalidatePath("/dashboard/reservations/calendar");
     revalidateDashboardWidgets();
     return { success: true };
   } catch (err) {

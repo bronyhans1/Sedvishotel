@@ -44,6 +44,7 @@ export async function completeWalkInAction(
     revalidatePath("/dashboard/guests");
     revalidatePath(`/dashboard/guests/${result.guestId}`);
     revalidatePath("/dashboard/reservations");
+    revalidatePath("/dashboard/reservations/calendar");
     revalidatePath(`/dashboard/reservations/${result.reservationId}`);
     revalidatePath("/dashboard/payments");
     revalidatePath("/dashboard/rooms");

@@ -23,6 +23,7 @@ export async function completeCheckInAction(
     revalidatePath("/dashboard/stays");
     revalidatePath("/dashboard/check-out");
     revalidatePath("/dashboard/reservations");
+    revalidatePath("/dashboard/reservations/calendar");
     revalidatePath(`/dashboard/reservations/${reservationId}`);
     revalidatePath("/dashboard/rooms");
     revalidatePath("/dashboard/guests");

@@ -10,12 +10,15 @@ import { throwIfReservationOverlapError } from "@/lib/reservations/room-conflict
 import { ROOM_ARCHIVED_MARKER } from "@/lib/rooms/constants";
 import type {
   AvailabilityQuery,
+  CalendarListQuery,
+  CalendarReservationRow,
   ExtendStayAvailabilityQuery,
   ExtendStayAvailabilityResult,
   HousekeepingCheckedInRow,
   HousekeepingLatestCheckout,
   IReservationRepository,
 } from "@/repositories/reservation.repository";
+import { resolveEffectiveCheckOutDate } from "@/lib/reservations/effective-checkout-date";
 import type { PaginatedResult } from "@/repositories/types";
 import type { SupabaseServerClient } from "@/lib/supabase/server";
 import type {
@@ -97,6 +100,20 @@ const RESERVATION_LIST_KEY_SELECT = `
     floor_record:floors!rooms_floor_id_fkey!inner (id)
   ),
   room_type:room_types!reservations_room_type_id_fkey!inner (slug, name)
+`;
+
+/** Calendar month grid — lean columns only. */
+const RESERVATION_CALENDAR_SELECT = `
+  id,
+  status,
+  check_in_date,
+  check_out_date,
+  actual_check_out_date,
+  reservation_number,
+  room_id,
+  group_reservation_id,
+  guest:guests!reservations_guest_id_fkey!inner (full_name),
+  room:rooms!reservations_room_id_fkey!inner (id, room_number)
 `;
 
 const RESERVATION_LIST_COUNT_SELECT = `
@@ -662,6 +679,84 @@ export class SupabaseReservationRepository implements IReservationRepository {
     }
 
     return { available: true };
+  }
+
+  async listForCalendar(
+    query: CalendarListQuery
+  ): Promise<CalendarReservationRow[]> {
+    const { monthStart, monthEndExclusive, roomId, statuses } = query;
+    if (
+      !monthStart ||
+      !monthEndExclusive ||
+      monthEndExclusive <= monthStart ||
+      statuses.length === 0
+    ) {
+      return [];
+    }
+
+    let resQuery = this.client
+      .from("reservations")
+      .select(RESERVATION_CALENDAR_SELECT)
+      .in("status", statuses)
+      .lt("check_in_date", monthEndExclusive)
+      .gt("check_out_date", monthStart)
+      .order("check_in_date", { ascending: true })
+      .order("room_id", { ascending: true });
+
+    if (roomId) {
+      resQuery = resQuery.eq("room_id", roomId);
+    }
+
+    const { data, error } = await resQuery;
+    if (error) {
+      throw new Error(
+        `Failed to load calendar reservations: ${error.message}`
+      );
+    }
+
+    const rows: CalendarReservationRow[] = [];
+    for (const raw of data ?? []) {
+      const row = raw as unknown as {
+        id: string;
+        status: ReservationStatus;
+        check_in_date: string;
+        check_out_date: string;
+        actual_check_out_date: string | null;
+        reservation_number: string;
+        room_id: string;
+        group_reservation_id?: string | null;
+        guest: { full_name: string };
+        room: { id: string; room_number: string };
+      };
+
+      const effectiveOut = resolveEffectiveCheckOutDate({
+        status: row.status,
+        checkOutDate: row.check_out_date,
+        actualCheckOutDate: row.actual_check_out_date,
+      });
+
+      // Re-apply half-open overlap with effective checkout (early departures).
+      if (
+        !(row.check_in_date < monthEndExclusive && effectiveOut > monthStart)
+      ) {
+        continue;
+      }
+
+      rows.push({
+        id: row.id,
+        reservationNumber: row.reservation_number,
+        guestName: row.guest?.full_name ?? "Guest",
+        roomId: row.room?.id ?? row.room_id,
+        roomNumber: row.room?.room_number ?? "",
+        checkInDate: row.check_in_date,
+        checkOutDate: row.check_out_date,
+        actualCheckOutDate: row.actual_check_out_date,
+        status: row.status,
+        groupReservationId: row.group_reservation_id ?? null,
+      });
+    }
+
+    return rows;
   }
 
   async getNextReservationNumber(): Promise<string> {

@@ -22,6 +22,7 @@ export type StayActionResult =
 function revalidateStayPaths(reservationId: string) {
   revalidatePath("/dashboard/stays");
   revalidatePath("/dashboard/reservations");
+  revalidatePath("/dashboard/reservations/calendar");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
   revalidatePath("/dashboard/check-out");
   revalidatePath("/dashboard/rooms");

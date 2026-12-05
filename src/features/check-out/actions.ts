@@ -52,6 +52,7 @@ function revalidateCheckoutPaths(reservationId: string) {
   revalidatePath("/dashboard/stays");
   revalidatePath("/dashboard/check-in");
   revalidatePath("/dashboard/reservations");
+  revalidatePath("/dashboard/reservations/calendar");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
   revalidatePath("/dashboard/rooms");
   revalidatePath("/dashboard/guests");

@@ -6,7 +6,30 @@ import type {
   DbReservationGuestRole,
   DbReservationWithRelations,
 } from "@/types/database";
-import type { ReservationStats } from "@/types/reservation";
+import type { ReservationStats, ReservationStatus } from "@/types/reservation";
+
+/** Lean month-overlap row for the reservations calendar (no full guest graph). */
+export type CalendarReservationRow = {
+  id: string;
+  reservationNumber: string;
+  guestName: string;
+  roomId: string;
+  roomNumber: string;
+  checkInDate: string;
+  checkOutDate: string;
+  actualCheckOutDate: string | null;
+  status: ReservationStatus;
+  groupReservationId: string | null;
+};
+
+export type CalendarListQuery = {
+  /** Inclusive YYYY-MM-DD first day of month */
+  monthStart: string;
+  /** Exclusive YYYY-MM-DD first day of next month */
+  monthEndExclusive: string;
+  roomId?: string | null;
+  statuses: ReservationStatus[];
+};
 
 export interface AvailabilityQuery {
   checkIn: string;
@@ -94,6 +117,12 @@ export interface IReservationRepository {
   checkExtendStayAvailability(
     query: ExtendStayAvailabilityQuery
   ): Promise<ExtendStayAvailabilityResult>;
+  /**
+   * Lean reservations overlapping a half-open month window.
+   * Uses the same overlap shape as availability: check_in < end AND check_out > start,
+   * then callers apply effective checkout for early departures.
+   */
+  listForCalendar(query: CalendarListQuery): Promise<CalendarReservationRow[]>;
   getNextReservationNumber(): Promise<string>;
   create(
     data: Omit<DbReservation, "id" | "created_at" | "updated_at" | "reservation_number">

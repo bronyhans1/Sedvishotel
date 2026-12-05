@@ -25,6 +25,7 @@ export async function createReservationAction(
     const service = await getReservationService();
     const created = await service.createReservation(ctx, session, values);
     revalidatePath("/dashboard/reservations");
+    revalidatePath("/dashboard/reservations/calendar");
     revalidatePath(`/dashboard/reservations/${created.id}`);
     revalidatePath("/dashboard/rooms");
     revalidatePath("/dashboard/guests");
@@ -47,6 +48,7 @@ export async function updateReservationAction(
     const service = await getReservationService();
     const updated = await service.updateReservation(ctx, session, id, values);
     revalidatePath("/dashboard/reservations");
+    revalidatePath("/dashboard/reservations/calendar");
     revalidatePath(`/dashboard/reservations/${updated.id}`);
     revalidatePath("/dashboard/rooms");
     revalidatePath("/dashboard/guests");
@@ -67,6 +69,7 @@ export async function cancelReservationAction(
     const service = await getReservationService();
     await service.cancelReservation(ctx, session, id, reason);
     revalidatePath("/dashboard/reservations");
+    revalidatePath("/dashboard/reservations/calendar");
     revalidatePath(`/dashboard/reservations/${id}`);
     revalidatePath("/dashboard/rooms");
     revalidatePath("/dashboard/check-in");

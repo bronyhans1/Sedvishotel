@@ -82,6 +82,11 @@ export const mainNavigation: NavItem[] = [
         href: "/dashboard/group-reservations",
         permission: "group_reservations",
       },
+      {
+        title: "Reservations Calendar",
+        href: "/dashboard/reservations/calendar",
+        permission: "reservations",
+      },
     ],
   },
   {

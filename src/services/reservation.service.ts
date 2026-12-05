@@ -62,6 +62,8 @@ import type { IGuestRepository } from "@/repositories/guest.repository";
 import type { INotificationRepository } from "@/repositories/notification.repository";
 import type {
   AvailabilityQuery,
+  CalendarListQuery,
+  CalendarReservationRow,
   ExtendStayAvailabilityResult,
   IReservationRepository,
 } from "@/repositories/reservation.repository";
@@ -216,6 +218,11 @@ export interface IReservationService {
     ctx: ServiceContext,
     session: AuthSession
   ): Promise<{ id: string; name: string }[]>;
+  listReservationsForCalendar(
+    ctx: ServiceContext,
+    session: AuthSession,
+    query: CalendarListQuery
+  ): Promise<CalendarReservationRow[]>;
   getReservationById(
     ctx: ServiceContext,
     session: AuthSession,
@@ -1207,6 +1214,15 @@ export class ReservationService implements IReservationService {
   ): Promise<{ id: string; name: string }[]> {
     this.require(session, "view");
     return this.reservations.listVisibleRoomTypeOptions();
+  }
+
+  async listReservationsForCalendar(
+    _ctx: ServiceContext,
+    session: AuthSession,
+    query: CalendarListQuery
+  ): Promise<CalendarReservationRow[]> {
+    this.require(session, "view");
+    return this.reservations.listForCalendar(query);
   }
 
   async getReservationById(
